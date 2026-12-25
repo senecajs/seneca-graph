@@ -6,7 +6,6 @@
 [![npm version](https://img.shields.io/npm/v/@seneca/graph.svg)](https://npmjs.com/package/@seneca/graph)
 [![build](https://github.com/senecajs/seneca-graph/actions/workflows/build.yml/badge.svg)](https://github.com/senecajs/seneca-graph/actions/workflows/build.yml)
 [![Known Vulnerabilities](https://snyk.io/test/github/senecajs/seneca-graph/badge.svg)](https://snyk.io/test/github/senecajs/seneca-graph)
-[![Coverage Status](https://coveralls.io/repos/senecajs/seneca-graph/badge.svg?branch=master&service=github)](https://coveralls.io/github/senecajs/seneca-graph?branch=master)
 
 | ![Voxgig](https://www.voxgig.com/res/img/vgt01r.png) | This open source module is sponsored and supported by [Voxgig](https://www.voxgig.com). |
 |---|---|
@@ -14,16 +13,57 @@
 ## Install
 
 ```sh
-$ npm install seneca-graph
+npm install seneca@^4 @seneca/entity @seneca/graph
 ```
-<!--START:action-list-->
+
+Needs Seneca 4, `@seneca/entity` 29 and Node.js 24 or later. Seneca 3
+users stay on `@seneca/graph@0.5`.
 
 ## Quick Example
 
+Relations are stored as `graph/<name>` entities, so load `@seneca/entity`
+first. It keeps entities in memory unless you add a store.
+
 ```js
-require('seneca')()
-  .use('@seneca/graph')
+const Seneca = require('seneca')
+
+async function run() {
+  const seneca = Seneca()
+    .use('@seneca/entity')
+    .use('@seneca/graph', {
+      graph: {
+        // A graph named `number`, whose nodes refer to `qaz/number` entities.
+        number: {
+          entity: 'qaz/number',
+          rel: {
+            lessthan: { kind: 'dag' }
+          }
+        }
+      }
+    })
+
+  await seneca.ready()
+
+  // 0 < 1 and 1 < 2
+  await seneca.post('role:graph,add:rel,graph:number,rel:lessthan', {
+    from: 'n0', to: 'n1'
+  })
+  await seneca.post('role:graph,add:rel,graph:number,rel:lessthan', {
+    from: 'n1', to: 'n2'
+  })
+
+  const tree = await seneca.post('role:graph,tree:rel,graph:number', {
+    rel: 'lessthan', from: 'n0', depth: 2
+  })
+
+  console.log(tree.c[0].t, tree.c[0].c[0].t) // n1 n2
+
+  await seneca.close()
+}
+
+run()
 ```
+
 ## More Examples
 
 See [test/](test/) for more usage examples.
@@ -42,407 +82,65 @@ If you're using this module and need help, you can:
 
 ## API
 
-### Action Patterns
+<!--START:options-->
 
-* [add:rel,role:graph](#-addrelrolegraph-)
-* [list:rel,role:graph](#-listrelrolegraph-)
+
+## Options
+
+* `maxdepth` : number <i><small>22</small></i>
+ : Global maximum depth of traversal.
+* `graph` : object
+ : Graph definitions by name: `entity` is the canon of the entities that the nodes refer to, and `rel` holds the relations by name, each with a `kind`.
+
+
+<!--END:options-->
+
+<!--START:action-list-->
+
+
+## Action Patterns
+
+* [role:graph,add:rel](#-rolegraphaddrel-)
+* [role:graph,list:rel](#-rolegraphlistrel-)
 * [role:graph,tree:rel](#-rolegraphtreerel-)
+
 
 <!--END:action-list-->
 
 <!--START:action-desc-->
 
-### Action Descriptions
 
-### &laquo; `add:rel,role:graph` &raquo;
+## Action Descriptions
+
+### &laquo; `role:graph,add:rel` &raquo;
 
 Add a directed relation between two nodes in a given graph.
 
+
+
+
 #### Examples
 
-* `add:rel,role:graph,graph:number,rel:lessthan,add:rel,from:<from-id>,to:<to-id>`
+
+
+* `role:graph,add:rel,graph:number,rel:lessthan,add:rel,from:<from-id>,to:<to-id>`
   * Idempotently add a pair of nodes to  _number_ graph connected by directed relation _lessthan_ with `from-id` and `to-id` referencing external entity identifiers as per graph definition in options.
+
 #### Parameters
 
-* _graph_ : { type: 'string',
-  '$_root':
-   { _types:
-      Set {
-        'alternatives',
-        'any',
-        'array',
-        'boolean',
-        'date',
-        'function',
-        'link',
-        'number',
-        'object',
-        'string',
-        'symbol',
-        'binary' },
-     alternatives: [Function],
-     any: [Function],
-     array: [Function],
-     boolean: [Function],
-     date: [Function],
-     function: [Function],
-     link: [Function],
-     number: [Function],
-     object: [Function],
-     string: [Function],
-     symbol: [Function],
-     binary: [Function],
-     allow: [Function],
-     custom: [Function],
-     disallow: [Function],
-     equal: [Function],
-     exist: [Function],
-     forbidden: [Function],
-     invalid: [Function],
-     not: [Function],
-     only: [Function],
-     optional: [Function],
-     options: [Function],
-     prefs: [Function],
-     preferences: [Function],
-     required: [Function],
-     strip: [Function],
-     valid: [Function],
-     when: [Function],
-     ValidationError: [Function: Error],
-     version: '17.1.0',
-     cache: { provision: [Function: provision] },
-     assert: [Function: assert],
-     attempt: [Function: attempt],
-     build: [Function: build],
-     checkPreferences: [Function: checkPreferences],
-     compile: [Function: compile],
-     defaults: [Function: defaults],
-     expression: [Function: expression],
-     extend: [Function: extend],
-     isError: [Function: isError],
-     isExpression: [Function: isTemplate],
-     isRef: [Function],
-     isSchema: [Function],
-     in: [Function: in],
-     override: Symbol(override),
-     ref: [Function: ref],
-     types: [Function: types],
-     alt: [Function],
-     bool: [Function],
-     func: [Function],
-     x: [Function: expression],
-     trace: [Function: trace],
-     untrace: [Function],
-     [Symbol(@hapi/lab/coverage/initialize)]: [Function: trace] },
-  '$_temp': { ruleset: false, whens: {} },
-  _ids: { _byId: Map {}, _byKey: Map {}, _schemaChain: false },
-  _preferences: null,
-  _valids: null,
-  _invalids: null,
-  _rules: [],
-  _singleRules: Map {},
-  _refs: { refs: [] },
-  _flags:
-   { presence: 'required', description: 'The name of the graph.' },
-  _cache: null,
-  '$_terms':
-   { alterations: null,
-     examples: null,
-     externals: null,
-     metas: [],
-     notes: [],
-     shared: null,
-     tags: [],
-     whens: null,
-     replacements: null },
-  '$_super': {} }
-* _rel_ : { type: 'string',
-  '$_root':
-   { _types:
-      Set {
-        'alternatives',
-        'any',
-        'array',
-        'boolean',
-        'date',
-        'function',
-        'link',
-        'number',
-        'object',
-        'string',
-        'symbol',
-        'binary' },
-     alternatives: [Function],
-     any: [Function],
-     array: [Function],
-     boolean: [Function],
-     date: [Function],
-     function: [Function],
-     link: [Function],
-     number: [Function],
-     object: [Function],
-     string: [Function],
-     symbol: [Function],
-     binary: [Function],
-     allow: [Function],
-     custom: [Function],
-     disallow: [Function],
-     equal: [Function],
-     exist: [Function],
-     forbidden: [Function],
-     invalid: [Function],
-     not: [Function],
-     only: [Function],
-     optional: [Function],
-     options: [Function],
-     prefs: [Function],
-     preferences: [Function],
-     required: [Function],
-     strip: [Function],
-     valid: [Function],
-     when: [Function],
-     ValidationError: [Function: Error],
-     version: '17.1.0',
-     cache: { provision: [Function: provision] },
-     assert: [Function: assert],
-     attempt: [Function: attempt],
-     build: [Function: build],
-     checkPreferences: [Function: checkPreferences],
-     compile: [Function: compile],
-     defaults: [Function: defaults],
-     expression: [Function: expression],
-     extend: [Function: extend],
-     isError: [Function: isError],
-     isExpression: [Function: isTemplate],
-     isRef: [Function],
-     isSchema: [Function],
-     in: [Function: in],
-     override: Symbol(override),
-     ref: [Function: ref],
-     types: [Function: types],
-     alt: [Function],
-     bool: [Function],
-     func: [Function],
-     x: [Function: expression],
-     trace: [Function: trace],
-     untrace: [Function],
-     [Symbol(@hapi/lab/coverage/initialize)]: [Function: trace] },
-  '$_temp': { ruleset: false, whens: {} },
-  _ids: { _byId: Map {}, _byKey: Map {}, _schemaChain: false },
-  _preferences: null,
-  _valids: null,
-  _invalids: null,
-  _rules: [],
-  _singleRules: Map {},
-  _refs: { refs: [] },
-  _flags:
-   { presence: 'required',
-     description: 'The name of the relation.' },
-  _cache: null,
-  '$_terms':
-   { alterations: null,
-     examples: null,
-     externals: null,
-     metas: [],
-     notes: [],
-     shared: null,
-     tags: [],
-     whens: null,
-     replacements: null },
-  '$_super': {} }
-* _from_ : { type: 'string',
-  '$_root':
-   { _types:
-      Set {
-        'alternatives',
-        'any',
-        'array',
-        'boolean',
-        'date',
-        'function',
-        'link',
-        'number',
-        'object',
-        'string',
-        'symbol',
-        'binary' },
-     alternatives: [Function],
-     any: [Function],
-     array: [Function],
-     boolean: [Function],
-     date: [Function],
-     function: [Function],
-     link: [Function],
-     number: [Function],
-     object: [Function],
-     string: [Function],
-     symbol: [Function],
-     binary: [Function],
-     allow: [Function],
-     custom: [Function],
-     disallow: [Function],
-     equal: [Function],
-     exist: [Function],
-     forbidden: [Function],
-     invalid: [Function],
-     not: [Function],
-     only: [Function],
-     optional: [Function],
-     options: [Function],
-     prefs: [Function],
-     preferences: [Function],
-     required: [Function],
-     strip: [Function],
-     valid: [Function],
-     when: [Function],
-     ValidationError: [Function: Error],
-     version: '17.1.0',
-     cache: { provision: [Function: provision] },
-     assert: [Function: assert],
-     attempt: [Function: attempt],
-     build: [Function: build],
-     checkPreferences: [Function: checkPreferences],
-     compile: [Function: compile],
-     defaults: [Function: defaults],
-     expression: [Function: expression],
-     extend: [Function: extend],
-     isError: [Function: isError],
-     isExpression: [Function: isTemplate],
-     isRef: [Function],
-     isSchema: [Function],
-     in: [Function: in],
-     override: Symbol(override),
-     ref: [Function: ref],
-     types: [Function: types],
-     alt: [Function],
-     bool: [Function],
-     func: [Function],
-     x: [Function: expression],
-     trace: [Function: trace],
-     untrace: [Function],
-     [Symbol(@hapi/lab/coverage/initialize)]: [Function: trace] },
-  '$_temp': { ruleset: false, whens: {} },
-  _ids: { _byId: Map {}, _byKey: Map {}, _schemaChain: false },
-  _preferences: null,
-  _valids: null,
-  _invalids: null,
-  _rules: [],
-  _singleRules: Map {},
-  _refs: { refs: [] },
-  _flags:
-   { presence: 'required',
-     description: 'From-side entity identifier.' },
-  _cache: null,
-  '$_terms':
-   { alterations: null,
-     examples: null,
-     externals: null,
-     metas: [],
-     notes: [],
-     shared: null,
-     tags: [],
-     whens: null,
-     replacements: null },
-  '$_super': {} }
-* _to_ : { type: 'string',
-  '$_root':
-   { _types:
-      Set {
-        'alternatives',
-        'any',
-        'array',
-        'boolean',
-        'date',
-        'function',
-        'link',
-        'number',
-        'object',
-        'string',
-        'symbol',
-        'binary' },
-     alternatives: [Function],
-     any: [Function],
-     array: [Function],
-     boolean: [Function],
-     date: [Function],
-     function: [Function],
-     link: [Function],
-     number: [Function],
-     object: [Function],
-     string: [Function],
-     symbol: [Function],
-     binary: [Function],
-     allow: [Function],
-     custom: [Function],
-     disallow: [Function],
-     equal: [Function],
-     exist: [Function],
-     forbidden: [Function],
-     invalid: [Function],
-     not: [Function],
-     only: [Function],
-     optional: [Function],
-     options: [Function],
-     prefs: [Function],
-     preferences: [Function],
-     required: [Function],
-     strip: [Function],
-     valid: [Function],
-     when: [Function],
-     ValidationError: [Function: Error],
-     version: '17.1.0',
-     cache: { provision: [Function: provision] },
-     assert: [Function: assert],
-     attempt: [Function: attempt],
-     build: [Function: build],
-     checkPreferences: [Function: checkPreferences],
-     compile: [Function: compile],
-     defaults: [Function: defaults],
-     expression: [Function: expression],
-     extend: [Function: extend],
-     isError: [Function: isError],
-     isExpression: [Function: isTemplate],
-     isRef: [Function],
-     isSchema: [Function],
-     in: [Function: in],
-     override: Symbol(override),
-     ref: [Function: ref],
-     types: [Function: types],
-     alt: [Function],
-     bool: [Function],
-     func: [Function],
-     x: [Function: expression],
-     trace: [Function: trace],
-     untrace: [Function],
-     [Symbol(@hapi/lab/coverage/initialize)]: [Function: trace] },
-  '$_temp': { ruleset: false, whens: {} },
-  _ids: { _byId: Map {}, _byKey: Map {}, _schemaChain: false },
-  _preferences: null,
-  _valids: null,
-  _invalids: null,
-  _rules: [],
-  _singleRules: Map {},
-  _refs: { refs: [] },
-  _flags:
-   { presence: 'required',
-     description: 'To-side entity identifier.' },
-  _cache: null,
-  '$_terms':
-   { alterations: null,
-     examples: null,
-     externals: null,
-     metas: [],
-     notes: [],
-     shared: null,
-     tags: [],
-     whens: null,
-     replacements: null },
-  '$_super': {} }
+
+* __graph__ : _string_ : The name of the graph.
+* __rel__ : _string_ : The name of the relation.
+* __from__ : _string_ : From-side entity identifier.
+* __to__ : _string_ : To-side entity identifier.
+
+
+
 
 #### Replies With
 
-```js
+
+```
 {
   from: '_from_ parameter, as provided',
   to: '_to_ parameter, as provided',
@@ -456,502 +154,51 @@ Add a directed relation between two nodes in a given graph.
   }
 }
 ```
+
+
 ----------
-### &laquo; `list:rel,role:graph` &raquo;
+### &laquo; `role:graph,list:rel` &raquo;
 
 List nodes connected by a given relation.
 
+
+
+
 #### Examples
 
-* `list:rel,role:graph,graph:number,rel:lessthan,list:rel`
+
+
+* `role:graph,list:rel,graph:number,rel:lessthan,list:rel`
   * List all nodes in  _number_ graph connected by directed relation _lessthan_
 
-* `list:rel,role:graph,graph:number,rel:lessthan,list:rel,from:<from-id>`
+* `role:graph,list:rel,graph:number,rel:lessthan,list:rel,from:<from-id>`
   * List all nodes in  _number_ graph connected by directed relation _lessthan_ with given `from-id`
 
-* `list:rel,role:graph,graph:number,rel:lessthan,list:rel,to:<to-id>`
+* `role:graph,list:rel,graph:number,rel:lessthan,list:rel,to:<to-id>`
   * List all nodes in  _number_ graph connected by directed relation _lessthan_ with given `to-id`
 
-* `list:rel,role:graph,graph:number,rel:lessthan,list:rel,to:<to-id>,entity:from`
+* `role:graph,list:rel,graph:number,rel:lessthan,list:rel,to:<to-id>,entity:from`
   * List all nodes in  _number_ graph connected by directed relation _lessthan_ with given `to-id`, loading and including referenced from-side entities
 
-* `list:rel,role:graph,graph:number,rel:lessthan,list:rel,entity:to`
+* `role:graph,list:rel,graph:number,rel:lessthan,list:rel,entity:to`
   * List all nodes in  _number_ graph connected by directed relation _lessthan_, loading and including referenced to-side entities
+
 #### Parameters
 
-* _graph_ : { type: 'string',
-  '$_root':
-   { _types:
-      Set {
-        'alternatives',
-        'any',
-        'array',
-        'boolean',
-        'date',
-        'function',
-        'link',
-        'number',
-        'object',
-        'string',
-        'symbol',
-        'binary' },
-     alternatives: [Function],
-     any: [Function],
-     array: [Function],
-     boolean: [Function],
-     date: [Function],
-     function: [Function],
-     link: [Function],
-     number: [Function],
-     object: [Function],
-     string: [Function],
-     symbol: [Function],
-     binary: [Function],
-     allow: [Function],
-     custom: [Function],
-     disallow: [Function],
-     equal: [Function],
-     exist: [Function],
-     forbidden: [Function],
-     invalid: [Function],
-     not: [Function],
-     only: [Function],
-     optional: [Function],
-     options: [Function],
-     prefs: [Function],
-     preferences: [Function],
-     required: [Function],
-     strip: [Function],
-     valid: [Function],
-     when: [Function],
-     ValidationError: [Function: Error],
-     version: '17.1.0',
-     cache: { provision: [Function: provision] },
-     assert: [Function: assert],
-     attempt: [Function: attempt],
-     build: [Function: build],
-     checkPreferences: [Function: checkPreferences],
-     compile: [Function: compile],
-     defaults: [Function: defaults],
-     expression: [Function: expression],
-     extend: [Function: extend],
-     isError: [Function: isError],
-     isExpression: [Function: isTemplate],
-     isRef: [Function],
-     isSchema: [Function],
-     in: [Function: in],
-     override: Symbol(override),
-     ref: [Function: ref],
-     types: [Function: types],
-     alt: [Function],
-     bool: [Function],
-     func: [Function],
-     x: [Function: expression],
-     trace: [Function: trace],
-     untrace: [Function],
-     [Symbol(@hapi/lab/coverage/initialize)]: [Function: trace] },
-  '$_temp': { ruleset: false, whens: {} },
-  _ids: { _byId: Map {}, _byKey: Map {}, _schemaChain: false },
-  _preferences: null,
-  _valids: null,
-  _invalids: null,
-  _rules: [],
-  _singleRules: Map {},
-  _refs: { refs: [] },
-  _flags:
-   { presence: 'required', description: 'The name of the graph.' },
-  _cache: null,
-  '$_terms':
-   { alterations: null,
-     examples: null,
-     externals: null,
-     metas: [],
-     notes: [],
-     shared: null,
-     tags: [],
-     whens: null,
-     replacements: null },
-  '$_super': {} }
-* _rel_ : { type: 'string',
-  '$_root':
-   { _types:
-      Set {
-        'alternatives',
-        'any',
-        'array',
-        'boolean',
-        'date',
-        'function',
-        'link',
-        'number',
-        'object',
-        'string',
-        'symbol',
-        'binary' },
-     alternatives: [Function],
-     any: [Function],
-     array: [Function],
-     boolean: [Function],
-     date: [Function],
-     function: [Function],
-     link: [Function],
-     number: [Function],
-     object: [Function],
-     string: [Function],
-     symbol: [Function],
-     binary: [Function],
-     allow: [Function],
-     custom: [Function],
-     disallow: [Function],
-     equal: [Function],
-     exist: [Function],
-     forbidden: [Function],
-     invalid: [Function],
-     not: [Function],
-     only: [Function],
-     optional: [Function],
-     options: [Function],
-     prefs: [Function],
-     preferences: [Function],
-     required: [Function],
-     strip: [Function],
-     valid: [Function],
-     when: [Function],
-     ValidationError: [Function: Error],
-     version: '17.1.0',
-     cache: { provision: [Function: provision] },
-     assert: [Function: assert],
-     attempt: [Function: attempt],
-     build: [Function: build],
-     checkPreferences: [Function: checkPreferences],
-     compile: [Function: compile],
-     defaults: [Function: defaults],
-     expression: [Function: expression],
-     extend: [Function: extend],
-     isError: [Function: isError],
-     isExpression: [Function: isTemplate],
-     isRef: [Function],
-     isSchema: [Function],
-     in: [Function: in],
-     override: Symbol(override),
-     ref: [Function: ref],
-     types: [Function: types],
-     alt: [Function],
-     bool: [Function],
-     func: [Function],
-     x: [Function: expression],
-     trace: [Function: trace],
-     untrace: [Function],
-     [Symbol(@hapi/lab/coverage/initialize)]: [Function: trace] },
-  '$_temp': { ruleset: false, whens: {} },
-  _ids: { _byId: Map {}, _byKey: Map {}, _schemaChain: false },
-  _preferences: null,
-  _valids: null,
-  _invalids: null,
-  _rules: [],
-  _singleRules: Map {},
-  _refs: { refs: [] },
-  _flags:
-   { presence: 'required',
-     description: 'The name of the relation.' },
-  _cache: null,
-  '$_terms':
-   { alterations: null,
-     examples: null,
-     externals: null,
-     metas: [],
-     notes: [],
-     shared: null,
-     tags: [],
-     whens: null,
-     replacements: null },
-  '$_super': {} }
-* _from_ : { type: 'string',
-  '$_root':
-   { _types:
-      Set {
-        'alternatives',
-        'any',
-        'array',
-        'boolean',
-        'date',
-        'function',
-        'link',
-        'number',
-        'object',
-        'string',
-        'symbol',
-        'binary' },
-     alternatives: [Function],
-     any: [Function],
-     array: [Function],
-     boolean: [Function],
-     date: [Function],
-     function: [Function],
-     link: [Function],
-     number: [Function],
-     object: [Function],
-     string: [Function],
-     symbol: [Function],
-     binary: [Function],
-     allow: [Function],
-     custom: [Function],
-     disallow: [Function],
-     equal: [Function],
-     exist: [Function],
-     forbidden: [Function],
-     invalid: [Function],
-     not: [Function],
-     only: [Function],
-     optional: [Function],
-     options: [Function],
-     prefs: [Function],
-     preferences: [Function],
-     required: [Function],
-     strip: [Function],
-     valid: [Function],
-     when: [Function],
-     ValidationError: [Function: Error],
-     version: '17.1.0',
-     cache: { provision: [Function: provision] },
-     assert: [Function: assert],
-     attempt: [Function: attempt],
-     build: [Function: build],
-     checkPreferences: [Function: checkPreferences],
-     compile: [Function: compile],
-     defaults: [Function: defaults],
-     expression: [Function: expression],
-     extend: [Function: extend],
-     isError: [Function: isError],
-     isExpression: [Function: isTemplate],
-     isRef: [Function],
-     isSchema: [Function],
-     in: [Function: in],
-     override: Symbol(override),
-     ref: [Function: ref],
-     types: [Function: types],
-     alt: [Function],
-     bool: [Function],
-     func: [Function],
-     x: [Function: expression],
-     trace: [Function: trace],
-     untrace: [Function],
-     [Symbol(@hapi/lab/coverage/initialize)]: [Function: trace] },
-  '$_temp': { ruleset: false, whens: {} },
-  _ids: { _byId: Map {}, _byKey: Map {}, _schemaChain: false },
-  _preferences: null,
-  _valids: null,
-  _invalids: null,
-  _rules: [],
-  _singleRules: Map {},
-  _refs: { refs: [] },
-  _flags: { description: 'From-side entity identifier.' },
-  _cache: null,
-  '$_terms':
-   { alterations: null,
-     examples: null,
-     externals: null,
-     metas: [],
-     notes: [],
-     shared: null,
-     tags: [],
-     whens: null,
-     replacements: null },
-  '$_super': {} }
-* _to_ : { type: 'string',
-  '$_root':
-   { _types:
-      Set {
-        'alternatives',
-        'any',
-        'array',
-        'boolean',
-        'date',
-        'function',
-        'link',
-        'number',
-        'object',
-        'string',
-        'symbol',
-        'binary' },
-     alternatives: [Function],
-     any: [Function],
-     array: [Function],
-     boolean: [Function],
-     date: [Function],
-     function: [Function],
-     link: [Function],
-     number: [Function],
-     object: [Function],
-     string: [Function],
-     symbol: [Function],
-     binary: [Function],
-     allow: [Function],
-     custom: [Function],
-     disallow: [Function],
-     equal: [Function],
-     exist: [Function],
-     forbidden: [Function],
-     invalid: [Function],
-     not: [Function],
-     only: [Function],
-     optional: [Function],
-     options: [Function],
-     prefs: [Function],
-     preferences: [Function],
-     required: [Function],
-     strip: [Function],
-     valid: [Function],
-     when: [Function],
-     ValidationError: [Function: Error],
-     version: '17.1.0',
-     cache: { provision: [Function: provision] },
-     assert: [Function: assert],
-     attempt: [Function: attempt],
-     build: [Function: build],
-     checkPreferences: [Function: checkPreferences],
-     compile: [Function: compile],
-     defaults: [Function: defaults],
-     expression: [Function: expression],
-     extend: [Function: extend],
-     isError: [Function: isError],
-     isExpression: [Function: isTemplate],
-     isRef: [Function],
-     isSchema: [Function],
-     in: [Function: in],
-     override: Symbol(override),
-     ref: [Function: ref],
-     types: [Function: types],
-     alt: [Function],
-     bool: [Function],
-     func: [Function],
-     x: [Function: expression],
-     trace: [Function: trace],
-     untrace: [Function],
-     [Symbol(@hapi/lab/coverage/initialize)]: [Function: trace] },
-  '$_temp': { ruleset: false, whens: {} },
-  _ids: { _byId: Map {}, _byKey: Map {}, _schemaChain: false },
-  _preferences: null,
-  _valids: null,
-  _invalids: null,
-  _rules: [],
-  _singleRules: Map {},
-  _refs: { refs: [] },
-  _flags: { description: 'To-side entity identifier.' },
-  _cache: null,
-  '$_terms':
-   { alterations: null,
-     examples: null,
-     externals: null,
-     metas: [],
-     notes: [],
-     shared: null,
-     tags: [],
-     whens: null,
-     replacements: null },
-  '$_super': {} }
-* _entity_ : { type: 'string',
-  '$_root':
-   { _types:
-      Set {
-        'alternatives',
-        'any',
-        'array',
-        'boolean',
-        'date',
-        'function',
-        'link',
-        'number',
-        'object',
-        'string',
-        'symbol',
-        'binary' },
-     alternatives: [Function],
-     any: [Function],
-     array: [Function],
-     boolean: [Function],
-     date: [Function],
-     function: [Function],
-     link: [Function],
-     number: [Function],
-     object: [Function],
-     string: [Function],
-     symbol: [Function],
-     binary: [Function],
-     allow: [Function],
-     custom: [Function],
-     disallow: [Function],
-     equal: [Function],
-     exist: [Function],
-     forbidden: [Function],
-     invalid: [Function],
-     not: [Function],
-     only: [Function],
-     optional: [Function],
-     options: [Function],
-     prefs: [Function],
-     preferences: [Function],
-     required: [Function],
-     strip: [Function],
-     valid: [Function],
-     when: [Function],
-     ValidationError: [Function: Error],
-     version: '17.1.0',
-     cache: { provision: [Function: provision] },
-     assert: [Function: assert],
-     attempt: [Function: attempt],
-     build: [Function: build],
-     checkPreferences: [Function: checkPreferences],
-     compile: [Function: compile],
-     defaults: [Function: defaults],
-     expression: [Function: expression],
-     extend: [Function: extend],
-     isError: [Function: isError],
-     isExpression: [Function: isTemplate],
-     isRef: [Function],
-     isSchema: [Function],
-     in: [Function: in],
-     override: Symbol(override),
-     ref: [Function: ref],
-     types: [Function: types],
-     alt: [Function],
-     bool: [Function],
-     func: [Function],
-     x: [Function: expression],
-     trace: [Function: trace],
-     untrace: [Function],
-     [Symbol(@hapi/lab/coverage/initialize)]: [Function: trace] },
-  '$_temp': { ruleset: false, whens: {} },
-  _ids: { _byId: Map {}, _byKey: Map {}, _schemaChain: false },
-  _preferences: null,
-  _valids:
-   { _values: Set { 'from', 'to', 'both' },
-     _refs: Set {},
-     _lowercase: Map { 'from' => 'from', 'to' => 'to', 'both' => 'both' },
-     _override: false },
-  _invalids: null,
-  _rules: [],
-  _singleRules: Map {},
-  _refs: { refs: [] },
-  _flags:
-   { only: true,
-     description: 'Entity side to load. Values: _from_, _to_, _both_.' },
-  _cache: null,
-  '$_terms':
-   { alterations: null,
-     examples: null,
-     externals: null,
-     metas: [],
-     notes: [],
-     shared: null,
-     tags: [],
-     whens: null,
-     replacements: null },
-  '$_super': {} }
+
+* __graph__ : _string_ : The name of the graph.
+* __rel__ : _string_ : The name of the relation.
+* __from__ : _string_ (optional) : From-side entity identifier.
+* __to__ : _string_ (optional) : To-side entity identifier.
+* __entity__ : _string_ (optional) : Entity side to load. Values: _from_, _to_, _both_.
+
+
+
 
 #### Replies With
 
-```js
+
+```
 {
   from: '_from_ parameter, as provided',
   to: '_to_ parameter, as provided',
@@ -970,584 +217,43 @@ List nodes connected by a given relation.
   ]
 }
 ```
+
+
 ----------
 ### &laquo; `role:graph,tree:rel` &raquo;
 
 Load tree of nodes connected by given relation.
 
+
+
+
 #### Examples
+
+
 
 * `role:graph,tree:rel,graph:number,rel:lessthan,from:<from-id>`
   * Load tree of nodes from _number_ graph connected by directed relation _lessthan_ with `from-id` nodes at first level, to default depth of 1.
 
 * `role:graph,tree:rel,graph:number,rel:lessthan,from:<from-id>,depth:2,entity:to`
   * Load tree of nodes from _number_ graph connected by directed relation _lessthan_ with `from-id` nodes at first level, to depth 2, loading and returning referenced to-side entities.
+
 #### Parameters
 
-* _graph_ : { type: 'string',
-  '$_root':
-   { _types:
-      Set {
-        'alternatives',
-        'any',
-        'array',
-        'boolean',
-        'date',
-        'function',
-        'link',
-        'number',
-        'object',
-        'string',
-        'symbol',
-        'binary' },
-     alternatives: [Function],
-     any: [Function],
-     array: [Function],
-     boolean: [Function],
-     date: [Function],
-     function: [Function],
-     link: [Function],
-     number: [Function],
-     object: [Function],
-     string: [Function],
-     symbol: [Function],
-     binary: [Function],
-     allow: [Function],
-     custom: [Function],
-     disallow: [Function],
-     equal: [Function],
-     exist: [Function],
-     forbidden: [Function],
-     invalid: [Function],
-     not: [Function],
-     only: [Function],
-     optional: [Function],
-     options: [Function],
-     prefs: [Function],
-     preferences: [Function],
-     required: [Function],
-     strip: [Function],
-     valid: [Function],
-     when: [Function],
-     ValidationError: [Function: Error],
-     version: '17.1.0',
-     cache: { provision: [Function: provision] },
-     assert: [Function: assert],
-     attempt: [Function: attempt],
-     build: [Function: build],
-     checkPreferences: [Function: checkPreferences],
-     compile: [Function: compile],
-     defaults: [Function: defaults],
-     expression: [Function: expression],
-     extend: [Function: extend],
-     isError: [Function: isError],
-     isExpression: [Function: isTemplate],
-     isRef: [Function],
-     isSchema: [Function],
-     in: [Function: in],
-     override: Symbol(override),
-     ref: [Function: ref],
-     types: [Function: types],
-     alt: [Function],
-     bool: [Function],
-     func: [Function],
-     x: [Function: expression],
-     trace: [Function: trace],
-     untrace: [Function],
-     [Symbol(@hapi/lab/coverage/initialize)]: [Function: trace] },
-  '$_temp': { ruleset: false, whens: {} },
-  _ids: { _byId: Map {}, _byKey: Map {}, _schemaChain: false },
-  _preferences: null,
-  _valids: null,
-  _invalids: null,
-  _rules: [],
-  _singleRules: Map {},
-  _refs: { refs: [] },
-  _flags:
-   { presence: 'required', description: 'The name of the graph.' },
-  _cache: null,
-  '$_terms':
-   { alterations: null,
-     examples: null,
-     externals: null,
-     metas: [],
-     notes: [],
-     shared: null,
-     tags: [],
-     whens: null,
-     replacements: null },
-  '$_super': {} }
-* _rel_ : { type: 'string',
-  '$_root':
-   { _types:
-      Set {
-        'alternatives',
-        'any',
-        'array',
-        'boolean',
-        'date',
-        'function',
-        'link',
-        'number',
-        'object',
-        'string',
-        'symbol',
-        'binary' },
-     alternatives: [Function],
-     any: [Function],
-     array: [Function],
-     boolean: [Function],
-     date: [Function],
-     function: [Function],
-     link: [Function],
-     number: [Function],
-     object: [Function],
-     string: [Function],
-     symbol: [Function],
-     binary: [Function],
-     allow: [Function],
-     custom: [Function],
-     disallow: [Function],
-     equal: [Function],
-     exist: [Function],
-     forbidden: [Function],
-     invalid: [Function],
-     not: [Function],
-     only: [Function],
-     optional: [Function],
-     options: [Function],
-     prefs: [Function],
-     preferences: [Function],
-     required: [Function],
-     strip: [Function],
-     valid: [Function],
-     when: [Function],
-     ValidationError: [Function: Error],
-     version: '17.1.0',
-     cache: { provision: [Function: provision] },
-     assert: [Function: assert],
-     attempt: [Function: attempt],
-     build: [Function: build],
-     checkPreferences: [Function: checkPreferences],
-     compile: [Function: compile],
-     defaults: [Function: defaults],
-     expression: [Function: expression],
-     extend: [Function: extend],
-     isError: [Function: isError],
-     isExpression: [Function: isTemplate],
-     isRef: [Function],
-     isSchema: [Function],
-     in: [Function: in],
-     override: Symbol(override),
-     ref: [Function: ref],
-     types: [Function: types],
-     alt: [Function],
-     bool: [Function],
-     func: [Function],
-     x: [Function: expression],
-     trace: [Function: trace],
-     untrace: [Function],
-     [Symbol(@hapi/lab/coverage/initialize)]: [Function: trace] },
-  '$_temp': { ruleset: false, whens: {} },
-  _ids: { _byId: Map {}, _byKey: Map {}, _schemaChain: false },
-  _preferences: null,
-  _valids: null,
-  _invalids: null,
-  _rules: [],
-  _singleRules: Map {},
-  _refs: { refs: [] },
-  _flags:
-   { presence: 'required',
-     description: 'The name of the relation.' },
-  _cache: null,
-  '$_terms':
-   { alterations: null,
-     examples: null,
-     externals: null,
-     metas: [],
-     notes: [],
-     shared: null,
-     tags: [],
-     whens: null,
-     replacements: null },
-  '$_super': {} }
-* _from_ : { type: 'string',
-  '$_root':
-   { _types:
-      Set {
-        'alternatives',
-        'any',
-        'array',
-        'boolean',
-        'date',
-        'function',
-        'link',
-        'number',
-        'object',
-        'string',
-        'symbol',
-        'binary' },
-     alternatives: [Function],
-     any: [Function],
-     array: [Function],
-     boolean: [Function],
-     date: [Function],
-     function: [Function],
-     link: [Function],
-     number: [Function],
-     object: [Function],
-     string: [Function],
-     symbol: [Function],
-     binary: [Function],
-     allow: [Function],
-     custom: [Function],
-     disallow: [Function],
-     equal: [Function],
-     exist: [Function],
-     forbidden: [Function],
-     invalid: [Function],
-     not: [Function],
-     only: [Function],
-     optional: [Function],
-     options: [Function],
-     prefs: [Function],
-     preferences: [Function],
-     required: [Function],
-     strip: [Function],
-     valid: [Function],
-     when: [Function],
-     ValidationError: [Function: Error],
-     version: '17.1.0',
-     cache: { provision: [Function: provision] },
-     assert: [Function: assert],
-     attempt: [Function: attempt],
-     build: [Function: build],
-     checkPreferences: [Function: checkPreferences],
-     compile: [Function: compile],
-     defaults: [Function: defaults],
-     expression: [Function: expression],
-     extend: [Function: extend],
-     isError: [Function: isError],
-     isExpression: [Function: isTemplate],
-     isRef: [Function],
-     isSchema: [Function],
-     in: [Function: in],
-     override: Symbol(override),
-     ref: [Function: ref],
-     types: [Function: types],
-     alt: [Function],
-     bool: [Function],
-     func: [Function],
-     x: [Function: expression],
-     trace: [Function: trace],
-     untrace: [Function],
-     [Symbol(@hapi/lab/coverage/initialize)]: [Function: trace] },
-  '$_temp': { ruleset: false, whens: {} },
-  _ids: { _byId: Map {}, _byKey: Map {}, _schemaChain: false },
-  _preferences: null,
-  _valids: null,
-  _invalids: null,
-  _rules: [],
-  _singleRules: Map {},
-  _refs: { refs: [] },
-  _flags: { description: 'From-side entity identifier.' },
-  _cache: null,
-  '$_terms':
-   { alterations: null,
-     examples: null,
-     externals: null,
-     metas: [],
-     notes: [],
-     shared: null,
-     tags: [],
-     whens: null,
-     replacements: null },
-  '$_super': {} }
-* _to_ : { type: 'string',
-  '$_root':
-   { _types:
-      Set {
-        'alternatives',
-        'any',
-        'array',
-        'boolean',
-        'date',
-        'function',
-        'link',
-        'number',
-        'object',
-        'string',
-        'symbol',
-        'binary' },
-     alternatives: [Function],
-     any: [Function],
-     array: [Function],
-     boolean: [Function],
-     date: [Function],
-     function: [Function],
-     link: [Function],
-     number: [Function],
-     object: [Function],
-     string: [Function],
-     symbol: [Function],
-     binary: [Function],
-     allow: [Function],
-     custom: [Function],
-     disallow: [Function],
-     equal: [Function],
-     exist: [Function],
-     forbidden: [Function],
-     invalid: [Function],
-     not: [Function],
-     only: [Function],
-     optional: [Function],
-     options: [Function],
-     prefs: [Function],
-     preferences: [Function],
-     required: [Function],
-     strip: [Function],
-     valid: [Function],
-     when: [Function],
-     ValidationError: [Function: Error],
-     version: '17.1.0',
-     cache: { provision: [Function: provision] },
-     assert: [Function: assert],
-     attempt: [Function: attempt],
-     build: [Function: build],
-     checkPreferences: [Function: checkPreferences],
-     compile: [Function: compile],
-     defaults: [Function: defaults],
-     expression: [Function: expression],
-     extend: [Function: extend],
-     isError: [Function: isError],
-     isExpression: [Function: isTemplate],
-     isRef: [Function],
-     isSchema: [Function],
-     in: [Function: in],
-     override: Symbol(override),
-     ref: [Function: ref],
-     types: [Function: types],
-     alt: [Function],
-     bool: [Function],
-     func: [Function],
-     x: [Function: expression],
-     trace: [Function: trace],
-     untrace: [Function],
-     [Symbol(@hapi/lab/coverage/initialize)]: [Function: trace] },
-  '$_temp': { ruleset: false, whens: {} },
-  _ids: { _byId: Map {}, _byKey: Map {}, _schemaChain: false },
-  _preferences: null,
-  _valids: null,
-  _invalids: null,
-  _rules: [],
-  _singleRules: Map {},
-  _refs: { refs: [] },
-  _flags: { description: 'To-side entity identifier.' },
-  _cache: null,
-  '$_terms':
-   { alterations: null,
-     examples: null,
-     externals: null,
-     metas: [],
-     notes: [],
-     shared: null,
-     tags: [],
-     whens: null,
-     replacements: null },
-  '$_super': {} }
-* _depth_ : { type: 'number',
-  '$_root':
-   { _types:
-      Set {
-        'alternatives',
-        'any',
-        'array',
-        'boolean',
-        'date',
-        'function',
-        'link',
-        'number',
-        'object',
-        'string',
-        'symbol',
-        'binary' },
-     alternatives: [Function],
-     any: [Function],
-     array: [Function],
-     boolean: [Function],
-     date: [Function],
-     function: [Function],
-     link: [Function],
-     number: [Function],
-     object: [Function],
-     string: [Function],
-     symbol: [Function],
-     binary: [Function],
-     allow: [Function],
-     custom: [Function],
-     disallow: [Function],
-     equal: [Function],
-     exist: [Function],
-     forbidden: [Function],
-     invalid: [Function],
-     not: [Function],
-     only: [Function],
-     optional: [Function],
-     options: [Function],
-     prefs: [Function],
-     preferences: [Function],
-     required: [Function],
-     strip: [Function],
-     valid: [Function],
-     when: [Function],
-     ValidationError: [Function: Error],
-     version: '17.1.0',
-     cache: { provision: [Function: provision] },
-     assert: [Function: assert],
-     attempt: [Function: attempt],
-     build: [Function: build],
-     checkPreferences: [Function: checkPreferences],
-     compile: [Function: compile],
-     defaults: [Function: defaults],
-     expression: [Function: expression],
-     extend: [Function: extend],
-     isError: [Function: isError],
-     isExpression: [Function: isTemplate],
-     isRef: [Function],
-     isSchema: [Function],
-     in: [Function: in],
-     override: Symbol(override),
-     ref: [Function: ref],
-     types: [Function: types],
-     alt: [Function],
-     bool: [Function],
-     func: [Function],
-     x: [Function: expression],
-     trace: [Function: trace],
-     untrace: [Function],
-     [Symbol(@hapi/lab/coverage/initialize)]: [Function: trace] },
-  '$_temp': { ruleset: false, whens: {} },
-  _ids: { _byId: Map {}, _byKey: Map {}, _schemaChain: false },
-  _preferences: null,
-  _valids: null,
-  _invalids: null,
-  _rules: [],
-  _singleRules: Map {},
-  _refs: { refs: [] },
-  _flags: { default: 1, description: 'Depth of graph to traverse.' },
-  _cache: null,
-  '$_terms':
-   { alterations: null,
-     examples: null,
-     externals: null,
-     metas: [],
-     notes: [],
-     shared: null,
-     tags: [],
-     whens: null },
-  '$_super': {} }
-* _entity_ : { type: 'string',
-  '$_root':
-   { _types:
-      Set {
-        'alternatives',
-        'any',
-        'array',
-        'boolean',
-        'date',
-        'function',
-        'link',
-        'number',
-        'object',
-        'string',
-        'symbol',
-        'binary' },
-     alternatives: [Function],
-     any: [Function],
-     array: [Function],
-     boolean: [Function],
-     date: [Function],
-     function: [Function],
-     link: [Function],
-     number: [Function],
-     object: [Function],
-     string: [Function],
-     symbol: [Function],
-     binary: [Function],
-     allow: [Function],
-     custom: [Function],
-     disallow: [Function],
-     equal: [Function],
-     exist: [Function],
-     forbidden: [Function],
-     invalid: [Function],
-     not: [Function],
-     only: [Function],
-     optional: [Function],
-     options: [Function],
-     prefs: [Function],
-     preferences: [Function],
-     required: [Function],
-     strip: [Function],
-     valid: [Function],
-     when: [Function],
-     ValidationError: [Function: Error],
-     version: '17.1.0',
-     cache: { provision: [Function: provision] },
-     assert: [Function: assert],
-     attempt: [Function: attempt],
-     build: [Function: build],
-     checkPreferences: [Function: checkPreferences],
-     compile: [Function: compile],
-     defaults: [Function: defaults],
-     expression: [Function: expression],
-     extend: [Function: extend],
-     isError: [Function: isError],
-     isExpression: [Function: isTemplate],
-     isRef: [Function],
-     isSchema: [Function],
-     in: [Function: in],
-     override: Symbol(override),
-     ref: [Function: ref],
-     types: [Function: types],
-     alt: [Function],
-     bool: [Function],
-     func: [Function],
-     x: [Function: expression],
-     trace: [Function: trace],
-     untrace: [Function],
-     [Symbol(@hapi/lab/coverage/initialize)]: [Function: trace] },
-  '$_temp': { ruleset: false, whens: {} },
-  _ids: { _byId: Map {}, _byKey: Map {}, _schemaChain: false },
-  _preferences: null,
-  _valids:
-   { _values: Set { 'from', 'to', 'both' },
-     _refs: Set {},
-     _lowercase: Map { 'from' => 'from', 'to' => 'to', 'both' => 'both' },
-     _override: false },
-  _invalids: null,
-  _rules: [],
-  _singleRules: Map {},
-  _refs: { refs: [] },
-  _flags:
-   { only: true,
-     description: 'Entity side to load. Values: _from_, _to_, _both_.' },
-  _cache: null,
-  '$_terms':
-   { alterations: null,
-     examples: null,
-     externals: null,
-     metas: [],
-     notes: [],
-     shared: null,
-     tags: [],
-     whens: null,
-     replacements: null },
-  '$_super': {} }
+
+* __graph__ : _string_ : The name of the graph.
+* __rel__ : _string_ : The name of the relation.
+* __from__ : _string_ (optional) : From-side entity identifier.
+* __to__ : _string_ (optional) : To-side entity identifier.
+* __depth__ : _number_ (optional, default: `1`) : Depth of graph to traverse.
+* __entity__ : _string_ (optional) : Entity side to load. Values: _from_, _to_, _both_.
+
+
+
 
 #### Replies With
 
-```js
+
+```
 {
   from: '_from_ parameter, as provided',
   to: '_to_ parameter, as provided',
@@ -1569,7 +275,10 @@ Load tree of nodes connected by given relation.
   ]
 }
 ```
+
+
 ----------
+
 
 <!--END:action-desc-->
 
