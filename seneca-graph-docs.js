@@ -1,25 +1,21 @@
-const Joi = require('@hapi/joi')
+/* Copyright (c) 2019 voxgig and other contributors, MIT License */
+'use strict'
 
-module.exports = {
+// Documentation of the messages, attached to the action functions for
+// @seneca/doc. The `validate` rules describe the parameters: Seneca does not
+// validate messages with them. `valid` holds the Shape builders of Seneca.
+module.exports = ({ valid }) => ({
   add_rel: {
     desc: 'Add a directed relation between two nodes in a given graph.',
     examples: {
       'graph:number,rel:lessthan,add:rel,from:<from-id>,to:<to-id>':
-        'Idempotently add a pair of nodes to  _number_ graph connected by directed relation _lessthan_ with `from-id` and `to-id` referencing external entity identifiers as per graph definition in options.'
+        'Idempotently add a pair of nodes to  _number_ graph connected by directed relation _lessthan_ with `from-id` and `to-id` referencing external entity identifiers as per graph definition in options.',
     },
     validate: {
-      graph: Joi.string()
-        .required()
-        .description('The name of the graph.'),
-      rel: Joi.string()
-        .required()
-        .description('The name of the relation.'),
-      from: Joi.string()
-        .required()
-        .description('From-side entity identifier.'),
-      to: Joi.string()
-        .required()
-        .description('To-side entity identifier.')
+      graph: valid.Required(String).Describe('The name of the graph.'),
+      rel: valid.Required(String).Describe('The name of the relation.'),
+      from: valid.Required(String).Describe('From-side entity identifier.'),
+      to: valid.Required(String).Describe('To-side entity identifier.'),
     },
     reply_desc: {
       from: '_from_ parameter, as provided',
@@ -30,9 +26,9 @@ module.exports = {
         f: 'from-side entity identifier',
         t: 'to-side entity identifier',
         r: 'relation name',
-        id: 'internal graph node identifier'
-      }
-    }
+        id: 'internal graph node identifier',
+      },
+    },
   },
 
   list_rel: {
@@ -47,20 +43,16 @@ module.exports = {
       'graph:number,rel:lessthan,list:rel,to:<to-id>,entity:from':
         'List all nodes in  _number_ graph connected by directed relation _lessthan_ with given `to-id`, loading and including referenced from-side entities',
       'graph:number,rel:lessthan,list:rel,entity:to':
-        'List all nodes in  _number_ graph connected by directed relation _lessthan_, loading and including referenced to-side entities'
+        'List all nodes in  _number_ graph connected by directed relation _lessthan_, loading and including referenced to-side entities',
     },
     validate: {
-      graph: Joi.string()
-        .required()
-        .description('The name of the graph.'),
-      rel: Joi.string()
-        .required()
-        .description('The name of the relation.'),
-      from: Joi.string().description('From-side entity identifier.'),
-      to: Joi.string().description('To-side entity identifier.'),
-      entity: Joi.string()
-        .valid('from', 'to', 'both')
-        .description('Entity side to load. Values: _from_, _to_, _both_.')
+      graph: valid.Required(String).Describe('The name of the graph.'),
+      rel: valid.Required(String).Describe('The name of the relation.'),
+      from: valid.Skip(String).Describe('From-side entity identifier.'),
+      to: valid.Skip(String).Describe('To-side entity identifier.'),
+      entity: valid
+        .Skip(valid.Check(/^(from|to|both)$/, String))
+        .Describe('Entity side to load. Values: _from_, _to_, _both_.'),
     },
     reply_desc: {
       from: '_from_ parameter, as provided',
@@ -74,11 +66,11 @@ module.exports = {
           r: 'relation name',
           id: 'internal graph node identifier',
           fe: 'from-side entity',
-          te: 'to-side entity'
+          te: 'to-side entity',
         },
-        '...'
-      ]
-    }
+        '...',
+      ],
+    },
   },
 
   load_tree: {
@@ -87,23 +79,17 @@ module.exports = {
       'graph:number,rel:lessthan,from:<from-id>':
         'Load tree of nodes from _number_ graph connected by directed relation _lessthan_ with `from-id` nodes at first level, to default depth of 1.',
       'graph:number,rel:lessthan,from:<from-id>,depth:2,entity:to':
-        'Load tree of nodes from _number_ graph connected by directed relation _lessthan_ with `from-id` nodes at first level, to depth 2, loading and returning referenced to-side entities.'
+        'Load tree of nodes from _number_ graph connected by directed relation _lessthan_ with `from-id` nodes at first level, to depth 2, loading and returning referenced to-side entities.',
     },
     validate: {
-      graph: Joi.string()
-        .required()
-        .description('The name of the graph.'),
-      rel: Joi.string()
-        .required()
-        .description('The name of the relation.'),
-      from: Joi.string().description('From-side entity identifier.'),
-      to: Joi.string().description('To-side entity identifier.'),
-      depth: Joi.number()
-        .default(1)
-        .description('Depth of graph to traverse.'),
-      entity: Joi.string()
-        .valid('from', 'to', 'both')
-        .description('Entity side to load. Values: _from_, _to_, _both_.')
+      graph: valid.Required(String).Describe('The name of the graph.'),
+      rel: valid.Required(String).Describe('The name of the relation.'),
+      from: valid.Skip(String).Describe('From-side entity identifier.'),
+      to: valid.Skip(String).Describe('To-side entity identifier.'),
+      depth: valid.Default(1).Describe('Depth of graph to traverse.'),
+      entity: valid
+        .Skip(valid.Check(/^(from|to|both)$/, String))
+        .Describe('Entity side to load. Values: _from_, _to_, _both_.'),
     },
     reply_desc: {
       from: '_from_ parameter, as provided',
@@ -118,10 +104,10 @@ module.exports = {
           id: 'internal graph node identifier',
           fe: 'from-side entity',
           te: 'to-side entity',
-          c: ['{ ...connected-nodes... }']
+          c: ['{ ...connected-nodes... }'],
         },
-        '...connected-nodes...'
-      ]
-    }
-  }
-}
+        '...connected-nodes...',
+      ],
+    },
+  },
+})

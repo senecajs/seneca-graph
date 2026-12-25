@@ -1,16 +1,28 @@
 /* Copyright (c) 2019 voxgig and other contributors, MIT License */
 'use strict'
 
-const Joi = require('@hapi/joi')
-
-const Docs = require('./seneca-graph-docs.js')
+const MakeDocs = require('./seneca-graph-docs.js')
 
 module.exports = seneca_graph
-module.exports.defaults = {
-  maxdepth: Joi.number()
-    .default(22)
-    .description('Global maximum depth of traversal.')
-}
+module.exports.defaults = ({ valid }) => ({
+  // A decimal string is converted to a number.
+  maxdepth: valid.Coerce(22).Describe('Global maximum depth of traversal.'),
+
+  // The graphs by name, each with its relations by name. No graph: `null`.
+  graph: valid
+    .Child({
+      entity: String,
+      rel: valid.Child({
+        kind: String,
+      }),
+    })
+    .Nullable()
+    .Describe(
+      'Graph definitions by name: `entity` is the canon of the entities ' +
+        'that the nodes refer to, and `rel` holds the relations by name, ' +
+        'each with a `kind`.',
+    ),
+})
 module.exports.errors = {}
 
 // NEXT: load referenced entity
@@ -18,7 +30,8 @@ module.exports.errors = {}
 function seneca_graph(options) {
   const seneca = this
 
-  intern.MAXDEPTH = options.maxdepth
+  const Docs = MakeDocs({ valid: seneca.valid })
+
   const rootspec = intern.configure(options.graph || {})
 
   seneca
@@ -36,7 +49,7 @@ function seneca_graph(options) {
     var node = await spec.ent.load$({
       f: msg.from,
       t: msg.to,
-      r: spec.rel.name
+      r: spec.rel.name,
     })
 
     if (!node) {
@@ -50,7 +63,7 @@ function seneca_graph(options) {
       to: msg.to,
       rel: spec.rel.name,
       graph: spec.graph.name,
-      node: node.data$(false)
+      node: node.data$(false),
     }
   }
 
@@ -65,7 +78,7 @@ function seneca_graph(options) {
       q.t = msg.to
     }
 
-    const list = (await spec.ent.list$(q)).map(x => x.data$(false))
+    const list = (await spec.ent.list$(q)).map((x) => x.data$(false))
 
     if (msg.entity) {
       await intern.load_ents(seneca, spec.graph, list, msg.entity)
@@ -76,7 +89,7 @@ function seneca_graph(options) {
       to: msg.to,
       rel: spec.rel.name,
       graph: spec.graph.name,
-      list: list
+      list: list,
     }
   }
 
@@ -84,7 +97,7 @@ function seneca_graph(options) {
     const seneca = this
     const spec = intern.resolve_spec(this, rootspec, msg)
 
-    const maxdepth = msg.depth || 1
+    const maxdepth = Math.min(msg.depth || 1, options.maxdepth)
 
     // NOTE: start with a virtual node to ensure traversal can descend from-wise
     const root = await intern.traverse(
@@ -93,21 +106,20 @@ function seneca_graph(options) {
       spec,
       msg,
       maxdepth,
-      0
+      0,
     )
 
     return {
       from: msg.from,
       rel: spec.rel.name,
       graph: spec.graph.name,
-      c: root.c
+      c: root.c,
     }
   }
 }
 
 const intern = (seneca_graph.intern = {
-  MAXDEPTH: NaN,
-  traverse: async function(seneca, root, spec, msg, maxdepth, depth) {
+  traverse: async function (seneca, root, spec, msg, maxdepth, depth) {
     depth++
     var list = await seneca
       .entity('graph/' + spec.graph.name)
@@ -115,13 +127,13 @@ const intern = (seneca_graph.intern = {
       // NOTE: the next level is "from" the "to" of parent level
       .list$({ f: root.t, r: spec.rel.name })
 
-    root.c = list.map(x => x.data$(false))
+    root.c = list.map((x) => x.data$(false))
 
     if (msg.entity) {
       await intern.load_ents(seneca, spec.graph, root.c, msg.entity)
     }
 
-    if (depth < maxdepth && depth < intern.MAXDEPTH) {
+    if (depth < maxdepth) {
       for (var i = 0; i < root.c.length; i++) {
         await intern.traverse(seneca, root.c[i], spec, msg, maxdepth, depth)
       }
@@ -130,7 +142,7 @@ const intern = (seneca_graph.intern = {
     return root
   },
 
-  load_ents: async function(seneca, graph, list, side) {
+  load_ents: async function (seneca, graph, list, side) {
     if ('from' === side || 'both' === side) {
       await load_ents_side('f')
     }
@@ -139,7 +151,7 @@ const intern = (seneca_graph.intern = {
     }
 
     async function load_ents_side(side) {
-      var ids = list.map(x => x[side])
+      var ids = list.map((x) => x[side])
       var ents = await intern.load_ids(seneca, graph.entity, ids)
       for (var i = 0; i < list.length; i++) {
         list[i][side + 'e'] = ents[i]
@@ -148,7 +160,7 @@ const intern = (seneca_graph.intern = {
   },
 
   // TODO: seneca-entity should provide this
-  load_ids: async function(seneca, canon, ids) {
+  load_ids: async function (seneca, canon, ids) {
     var ents = []
     for (var i = 0; i < ids.length; i++) {
       ents.push(await seneca.entity(canon).load$(ids[i]))
@@ -156,7 +168,7 @@ const intern = (seneca_graph.intern = {
     return ents
   },
 
-  resolve_spec: function(seneca, rootspec, msg) {
+  resolve_spec: function (seneca, rootspec, msg) {
     const graphname = msg.graph
     const relname = msg.rel
 
@@ -167,41 +179,25 @@ const intern = (seneca_graph.intern = {
     return {
       ent,
       rel,
-      graph
+      graph,
     }
   },
 
-  graph_schema: Joi.object()
-    .pattern(
-      /^/,
-      Joi.object({
-        entity: Joi.string().required(),
-        rel: Joi.object().pattern(
-          /^/,
-          Joi.object({
-            kind: Joi.string().required()
-          })
-        )
-      })
-    )
-    .default({}),
-
-  configure: function(graphdef) {
+  // Build the graph specs from the `graph` option, which Seneca has checked
+  // against the plugin defaults. The option is not changed.
+  configure: function (graphdef) {
     const spec = {}
 
-    graphdef = Joi.attempt(graphdef, intern.graph_schema)
+    Object.keys(graphdef).forEach((gn) => {
+      const graph = { ...graphdef[gn], name: gn, rel: {} }
 
-    Object.keys(graphdef).forEach(gn => {
-      var g = graphdef[gn]
-      g.name = gn
-
-      Object.keys(g.rel).forEach(rn => {
-        var r = g.rel[rn]
-        r.name = rn
+      Object.keys(graphdef[gn].rel).forEach((rn) => {
+        graph.rel[rn] = { ...graphdef[gn].rel[rn], name: rn }
       })
-      spec[gn] = g
+
+      spec[gn] = graph
     })
 
     return spec
-  }
+  },
 })

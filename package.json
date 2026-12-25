@@ -1,21 +1,24 @@
 {
   "name": "@seneca/graph",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "A Seneca plugin that provides basic graph operations.",
   "main": "seneca-graph.js",
   "scripts": {
-    "test": "lab -P test -t 90",
+    "test": "node --test --experimental-test-coverage --test-coverage-include=\"seneca-graph*.js\" --test-coverage-lines=90 \"test/*.test.js\"",
     "doc": "seneca-doc",
-    "prettier": "prettier --write *.js lib/*.js bin/*.js test/*.js",
-    "coveralls": "lab -s -P test -r lcov | coveralls",
+    "prettier": "prettier --write *.js test/*.js",
     "clean": "rm -rf node_modules package-lock.json yarn.lock",
     "reset": "npm run clean && npm i && npm test",
-    "repo-tag": "REPO_VERSION=`node -e \"console.log(require('./package').version)\"` && echo TAG: v$REPO_VERSION && git commit -a -m v$REPO_VERSION && git push && git tag v$REPO_VERSION && git push --tags;",
-    "repo-publish": "npm run prettier && npm test && npm run doc && npm run repo-tag && npm publish --access public --registry=http://registry.npmjs.org"
+    "repo-tag": "REPO_VERSION=`node -e \"console.log(require('./package').version)\"` && echo TAG: v$REPO_VERSION && git commit -a --allow-empty -m v$REPO_VERSION && git push && git tag v$REPO_VERSION && git push --tags;",
+    "repo-publish": "npm run clean && npm i --registry=https://registry.npmjs.org && npm run repo-publish-quick",
+    "repo-publish-quick": "npm run prettier && npm test && npm run doc && npm run repo-tag && npm publish --access public --registry=https://registry.npmjs.org"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/senecajs/seneca-graph.git"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "keywords": [
     "seneca",
@@ -27,18 +30,25 @@
     "url": "https://github.com/senecajs/seneca-graph/issues"
   },
   "homepage": "https://github.com/senecajs/seneca-graph#readme",
-  "dependencies": {
-    "@hapi/joi": "^17.1.0"
+  "files": [
+    "LICENSE",
+    "README.md",
+    "CHANGES.md",
+    "seneca-graph.js",
+    "seneca-graph-docs.js"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "peerDependencies": {
+    "@seneca/entity": "^29.0.0",
+    "seneca": "^4.0.0"
   },
   "devDependencies": {
-    "@hapi/code": "^8.0.1",
-    "@hapi/lab": "^22.0.3",
-    "coveralls": "^3.0.9",
-    "prettier": "^1.19.1",
-    "seneca": "plugin",
-    "seneca-doc": "^2.0.1",
-    "seneca-entity": "^7.0.0",
-    "seneca-plugin-validator": "^0.6.0",
-    "seneca-promisify": "^1.2.0"
+    "@seneca/doc": "^9.0.0",
+    "@seneca/entity": "^29.0.0",
+    "prettier": "^3.3.1",
+    "seneca": "^4.0.0",
+    "seneca-plugin-validator": "^0.7.0"
   }
 }
